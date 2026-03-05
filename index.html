@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>חומת הצופן - מהדורת הזיקוקים</title>
+        <link rel="icon" type="image/png" href="photos/איקון.png">
+</head>
+<body>
+
+    <div id="ui">
+        <div style="font-size: 22px;">ניקוד: <span id="score">0</span></div>
+        <div style="margin-top: 5px;">הגנת השרת:</div>
+        <progress id="health" value="100" max="100"></progress>
+    </div>
+
+    <div id="input-area">
+        <span id="current-text"></span>
+        <div style="color: #00ff41; font-size: 14px; opacity: 0.7;">הקלידו כעת...</div>
+    </div>
+
+    <div id="start-screen" class="screen">
+        <h1 style="margin-bottom:10px;">🛡️ חומת הצופן</h1>
+        <div class="instructions">
+            <b>איך משחקים?</b><br>
+            1. מילים נופלות מלמעלה - אלו הווירוסים.<br>
+            2. <b>הקלידו</b> את המילה שמופיעה ולחצו <b>Enter</b> (או סיימו להקליד) כדי להשמיד אותה.<br>
+            3. אל תתנו למילים לגעת בתחתית המסך!<br><br>
+            <b>מילות כוח (בונוסים):</b><br>
+            🔥 הקלידו <b>"פצצה"</b> - לניקוי כל המסך בבת אחת.<br>
+            🔧 הקלידו <b>"תיקון"</b> - לתיקון נזקי השרת (תוספת חיים).
+        </div>
+        <button onclick="startGame()">הפעל הגנה</button>
+    </div>
+
+    <div id="game-over" class="screen" style="display:none;">
+        <h1 style="color: #ff4444;">המערכת הושבתה!</h1>
+        <p>הווירוסים ניצחו את חומת האבטחה.</p>
+        <h2>ניקוד סופי: <span id="final-score">0</span></h2>
+        <button onclick="location.reload()">אתחול מחדש</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+</body>
+</html>
