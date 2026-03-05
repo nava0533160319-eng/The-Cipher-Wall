@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
+
 <head>
     <meta charset="UTF-8">
     <title>חומת הצופן</title>
@@ -7,6 +8,7 @@
     <link rel="stylesheet" href="pages/style.css">
     <script src="pages/script.js" defer></script>
 </head>
+
 <body>
 
     <div id="ui">
@@ -31,7 +33,10 @@
             🔥 הקלידו <b>"פצצה"</b> - לניקוי כל המסך בבת אחת.<br>
             🔧 הקלידו <b>"תיקון"</b> - לתיקון נזקי השרת (תוספת חיים).
         </div>
-        <button onclick="startGame()">הפעל הגנה</button>
+        <form id="player-form">
+            <input type="text" placeholder="שם השחקן" required>
+            <button type="submit" onclick="startGame()">הפעל הגנה</button>
+        </form>
     </div>
 
     <div id="game-over" class="screen" style="display:none;">
@@ -43,4 +48,5 @@
 
     <canvas id="gameCanvas"></canvas>
 </body>
+
 </html>
