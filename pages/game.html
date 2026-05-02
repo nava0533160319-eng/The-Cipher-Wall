@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>חומת הצופן - המשחק</title>
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <link rel="stylesheet" href="../styles/style.css">
+    <script type="module" src="../scripts/game.js" defer></script>
+</head>
+
+<body>
+    <div id="ui">
+        <div>ניקוד: <span id="score">0</span></div>
+        <div>זמן נותר: <span id="timer">60</span> שניות</div>
+        <div style="margin-top: 5px;">הגנת השרת:</div>
+        <progress id="health" value="100" max="100"></progress>
+        <div style="margin-top: 10px;">
+            <button id="quit-btn" style="padding: 5px 10px; font-size: 14px;">חזור לראשי</button>
+        </div>
+    </div>
+
+    <div id="input-area">
+        <span id="current-text"></span>
+        <div style="color: #00ff41; font-size: 14px; opacity: 0.7;">הקלידו כעת...</div>
+    </div>
+
+    <div id="game-over" class="screen" style="display:none;">
+        <h1 style="color: #ff4444;">המערכת הושבתה!</h1>
+        <p>סיום המשחק.</p>
+        <h2>ניקוד סופי: <span id="final-score">0</span></h2>
+        <button id="restart-btn">שחק שוב</button>
+        <button id="scores-btn">לטבלת השיאים</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+</body>
+
+</html>
