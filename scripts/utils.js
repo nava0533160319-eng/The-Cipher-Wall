@@ -3,34 +3,42 @@
  */
 
 /**
- * מחלקה המייצגת חלקיק בפיצוץ (בונוס Classes)
+ * מחלקה המייצגת חלקיק בפיצוץ 
  * @class Particle
  */
-export class Particle {
-    constructor(x, y, color) {
-        this.x = x;
-        this.y = y;
-        this.color = color;
-        this.size = Math.random() * 4 + 2;
-        this.speedX = (Math.random() - 0.5) * 10;
-        this.speedY = (Math.random() - 0.5) * 10;
-        this.life = 1.0;
-        this.decay = Math.random() * 0.02 + 0.015;
+export class Particle { // מחלקה שמייצגת חלקיק בפיצוץ, היא אחראית על יצירת אפקט ויזואלי של פיצוץ כאשר וירוס מתפוצץ במשחק, כל חלקיק ינוע בכיוון אקראי ויתפוגג עם הזמן כדי ליצור אפקט דינמי ומרשים
+    constructor(x, y, color) {// בנאי שמקבל את הקואורדינטות (x, y) של המקום שבו נוצר החלקיק ואת הצבע שלו, הוא מאתחל את המאפיינים של החלקיק כמו הגודל, המהירות והחיים שלו
+        this.x = x; // קואורדינטת X של החלקיק
+        this.y = y; // קואורדינטת Y של החלקיק
+        this.color = color; // צבע החלקיק, זה יכול להיות הצבע של הוירוס שמתפוצץ כדי ליצור אפקט ויזואלי אחיד
+        this.size = Math.random() * 4 + 2; // גודל אקראי של החלקיק בין 2 ל-6 פיקסלים, 
+        this.speedX = (Math.random() - 0.5) * 10; // מהירות אקראית בכיוון X 
+        this.speedY = (Math.random() - 0.5) * 10; // מהירות אקראית בכיוון Y
+        this.life = 1.0; // חיים התחלתיים של החלקיק, זה יתחיל ב-1 ויתפוגג עם הזמן עד שיגיע ל-0
+        this.decay = Math.random() * 0.02 + 0.015;// קצב התפוגגות אקראי בין 0.015 ל-0.035, זה יגרום לכך שהחלקיק יתפוגג בקצב שונה 
     }
 
-    /** עדכון מצב החלקיק */
-    update() {
-        this.x += this.speedX;
-        this.y += this.speedY;
-        this.life -= this.decay;
+    /**
+     * עדכון מצב החלקיק - חישוב מיקום חדש ודעיכת חיים
+     * @description הפונקציה מעדכנת את הקואורדינטות לפי המהירות ומפחיתה את רמת השקיפות
+     */
+    update() { // פונקציה שמעדכנת את מצב החלקיק בכל פריים של האנימציה, היא מעדכנת את המיקום של החלקיק על ידי הוספת המהירות שלו לקואורדינטות שלו, ומפחיתה מהחיים שלו לפי קצב התפוגגות, זה יגרום לכך שהחלקיק ינוע ויתפוגג עם הזמן
+        this.x += this.speedX; // עדכון קואורדינטת X של החלקיק על ידי הוספת המהירות שלו בכיוון X
+        this.y += this.speedY; // עדכון קואורדינטת Y של החלקיק על ידי הוספת המהירות שלו בכיוון Y
+        this.life -= this.decay; // הפחתה של החיים לפי קצב התפוגגות
     }
 
+
+    /**
+     * ציור החלקיק על גבי הקנבס
+     * @param {CanvasRenderingContext2D} ctx // הקונטקסט של הקנבס שבו מציירים את החלקיק, זה מאפשר לנו להשתמש בפונקציות הציור של ה-Canvas API כדי לצייר את החלקיק על המסך עם הצבע, הגודל והשקיפות המתאימים לפי המאפיינים שלו
+     */
     /** ציור החלקיק על הקנבס */
-    draw(ctx) {
-        ctx.globalAlpha = this.life;
-        ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    draw(ctx) { // פונקציה שמציירת את החלקיק על הקנבס, היא משתמשת בהגדרות של הקונטקסט כדי לצייר עיגול בצבע ובגודל של החלקיק, היא גם משתמשת בערך החיים של החלקיק כדי לקבוע את השקיפות שלו, זה יגרום לכך שהחלקיק יהיה שקוף יותר ככל שהוא מתפוגג
+        ctx.globalAlpha = this.life; // קביעת השקיפות של החלקיק לפי ערך החיים שלו, זה יגרום לכך שהחלקיק יהיה שקוף יותר ככל שהוא מתפוגג
+        ctx.fillStyle = this.color;// קביעת צבע המילוי של החלקיק לפי הצבע שלו
+        ctx.beginPath();// התחלת נתיב חדש לציור החלקיק
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); // ציור עיגול במיקום (x, y) עם גודל של החלקיק, זווית התחלתית 0 וזווית סופית 2π כדי לצייר עיגול מלא
         ctx.fill();
     }
 }
@@ -40,12 +48,12 @@ export class Particle {
  * @param {string} name - שם השחקן 
  * @param {number} score - הניקוד
  */
-export const saveHighScore = (name, score) => {
-    let scores = JSON.parse(localStorage.getItem('highScores')) || [];
+export const saveHighScore = (name, score) => { // פונקציה ששומרת את הניקוד הגבוה של השחקן ב-LocalStorage, היא מקבלת את שם השחקן והניקוד שהשיג, היא טוענת את רשימת השיאים הקיימת מה-LocalStorage, מוסיפה את הניקוד החדש לרשימה, ממיינת את הרשימה לפי הניקוד בסדר יורד ושומרת רק את 10 השיאים הראשונים חזרה ל-LocalStorage, זה יאפשר לנו לשמור ולהציג את רשימת השיאים של המשחק בדף הניקוד
+    let scores = JSON.parse(localStorage.getItem('highScores')) || []; // טוענת את רשימת השיאים הקיימת מה-LocalStorage, אם אין רשימה קיימת, היא מאתחלת מערך ריק
     const date = new Date().toLocaleDateString().replace(/\./g, '/'); // פונקציית מחרוזת
     
-    scores.push({ name, score, date });
+    scores.push({ name, score, date }); // מוסיפה את הניקוד החדש לרשימה, היא יוצרת אובייקט עם שם השחקן, הניקוד והתאריך הנוכחי ומוסיפה אותו למערך השיאים
     scores.sort((a, b) => b.score - a.score); // מיון מותאם אישית
     
-    localStorage.setItem('highScores', JSON.stringify(scores.slice(0, 10)));
+    localStorage.setItem('highScores', JSON.stringify(scores.slice(0, 10))); // שומרת רק את 10 השיאים הראשונים חזרה ל-LocalStorage, היא משתמשת בפונקציית slice כדי לקחת רק את 10 האובייקטים הראשונים מהמערך הממויין ושומרת אותם ב-LocalStorage כמחרוזת JSON
 };

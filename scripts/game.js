@@ -1,6 +1,8 @@
+//מביאים את המחלקה שאחראית על הפיצוץ והפונקציה ששומרת את הניקוד בלוקלסטורג'
 import { Particle, saveHighScore } from './utils.js';
 
 // הגדרות רמות
+// כל רמה כוללת מהירות מינימלית, קצב יצירת וירוסים, רשימת מילים וצבע
 const levels = {
     1: { minSpeed: 1.0, spawnRate: 2000, wordList: ["מידע", "מסך", "רשת"], color: "#00ff41" },
     2: { minSpeed: 1.5, spawnRate: 1500, wordList: ["תוכנה", "נתונים", "אבטחה", "מחלקה"], color: "#00d4ff" },
@@ -8,209 +10,215 @@ const levels = {
 };
 
 // גישה ל-DOM
-const canvas = document.querySelector('#gameCanvas');
-const ctx = canvas.getContext('2d');
-const scoreEl = document.querySelector('#score');
-const healthEl = document.querySelector('#health');
-const currentTextEl = document.querySelector('#current-text');
-const timerEl = document.querySelector('#timer');
+const canvas = document.querySelector('#gameCanvas'); // תופס את האלמנט של הקנבס ומכניס למשתנה
+const ctx = canvas.getContext('2d');   // תופס את ההקשר הגרפי של הקנבס ומכניס למשתנה
+const scoreEl = document.querySelector('#score'); // תופס את האלמנט של הציון ומכניס למשתנה
+const healthEl = document.querySelector('#health'); // תופס את האלמנט של בר החיים ומכניס למשתנה
+const currentTextEl = document.querySelector('#current-text');// תופס את האלמנט של הטקסט הנוכחי ומכניס למשתנה
+const timerEl = document.querySelector('#timer');// תופס את האלמנט של הטיימר ומכניס למשתנה
 // שימוש ב-querySelectorAll לקבלת אוסף
-const buttons = document.querySelectorAll('button'); 
+const buttons = document.querySelectorAll('button'); // תופס את כל כפתורי הדף ומכניס למשתנה (NodeList)
 
 // קריאת Query Parameters (BOM)
-const urlParams = new URLSearchParams(window.location.search);
-const currentLevel = parseInt(urlParams.get('level')) || 1;
-const playerName = sessionStorage.getItem('currentPlayer') || 'שחקן אנונימי';
+const urlParams = new URLSearchParams(window.location.search); // יצירת אובייקט URLSearchParams מתוך ה-URL הנוכחי כדי לשלוף פרמטרים
+const currentLevel = parseInt(urlParams.get('level')) || 1; // קבלת הרמה שנבחרה מה-URL, המרתה למספר שלם, ואם לא קיימת אז ברירת מחדל היא 1
+const playerName = sessionStorage.getItem('currentPlayer') || 'שחקן אנונימי'; // שליפת שם השחקן מה-sessionStorage, אם לא קיים אז ברירת מחדל היא 'שחקן אנונימי'
 
-let activeViruses = [];
-let particles = [];
-let score = 0;
-let health = 100;
-let timeLeft = 60;
-let gameActive = true;
-let currentInput = "";
-let spawnTimer;
-let countdownTimer;
+let activeViruses = []; // מערך לשמירת הוירוסים הפעילים במשחק, כל וירוס הוא אובייקט עם תכונות כמו טקסט, מיקום, מהירות וצבע
+let particles = []; // מערך לשמירת חלקיקי הפיצוץ, כל חלקיק הוא אובייקט עם תכונות כמו מיקום, מהירות, צבע וחיים (למשך כמה זמן יישאר על המסך)
+let score = 0; // משתנה לשמירת הניקוד הנוכחי של השחקן, מתחיל ב-0 ומעודכן במהלך המשחק בהתאם לפעולות השחקן 
+let health = 100; // משתנה לשמירת בריאות השחקן, מתחיל ב-100
+let timeLeft = 60; // משתנה לשמירת הזמן שנותר למשחק, מתחיל ב-60 שניות
+let gameActive = true; // משתנה בוליאני שמציין אם המשחק פעיל או לא, משמש לבקרת זרימת המשחק 
+let currentInput = ""; // משתנה לשמירת הטקסט שהשחקן מקליד כרגע, מתעדכן בכל הקשה על מקלדת ומוצג על המסך כדי שהשחקן יוכל לראות מה הוא מקליד
+let spawnTimer; // משתנה לשמירת מזהה הטיימר של יצירת הוירוסים, מאפשר לנו לעצור את הטיימר כשנגמר המשחק או כשאנחנו רוצים להפסיק ליצור וירוסים חדשים
+let countdownTimer; // משתנה לשמירת מזהה הטיימר של הטיימר היורד, מאפשר לנו לעצור את הטיימר כשנגמר המשחק או כשאנחנו רוצים להפסיק את הספירה לאחור .
 
 // הגדרת קנבס
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+canvas.width = window.innerWidth; // הגדרת רוחב הקנבס לרוחב החלון כדי למלא את המסך
+canvas.height = window.innerHeight; // הגדרת גובה הקנבס לגובה החלון כדי למלא את המסך
 
 /**
  * מפעיל את תהליך המשחק והטיימרים
  */
 const initGame = () => {
-    // הוספת Class לכל הכפתורים כהדגמה
+    //לולאה שעוברת על כל כפתורים ומוסיפה להם מחלקה של CSS
     buttons.forEach(btn => btn.classList.add('active-btn'));
-    
+
     // יצירת מילים
-    const spawnVirus = () => {
-        if (!gameActive) return;
-        const config = levels[currentLevel];
-        const word = config.wordList[Math.floor(Math.random() * config.wordList.length)];
-        
-        activeViruses.push({
-            text: word,
-            x: Math.random() * (canvas.width - 200) + 100,
-            y: -30,
-            speed: config.minSpeed + (score / 1000),
-            color: config.color,
-            id: Date.now() // תכונה נוספת לאובייקט
+    const spawnVirus = () => { // פונקציה רקורסיבית ליצירת וירוסים חדשים כל כמה זמן בהתאם להגדרות הרמה
+        if (!gameActive) return; // אם המשחק לא פעיל, מפסיקים ליצור וירוסים חדשים
+        const config = levels[currentLevel]; // קבלת ההגדרות של הרמה הנוכחית מתוך האובייקט levels
+        const word = config.wordList[Math.floor(Math.random() * config.wordList.length)]; // בחירת מילה אקראית מתוך רשימת המילים של הרמה הנוכחית
+
+        activeViruses.push({ // הוספת אובייקט חדש למערך הוירוסים הפעילים, האובייקט כולל את הטקסט של המילה, מיקום אקראי על המסך, מהירות בהתאם לניקוד הנוכחי וצבע מהרמה
+            text: word, // הטקסט של הוירוס הוא המילה שנבחרה רנדומלי מקודם
+            x: Math.random() * (canvas.width - 200) + 100, // מיקום אקראי על ציר ה-X בתוך גבולות מסוימים כדי לא להופיע קרוב מדי לקצוות
+            y: -30, // מתחיל מעל המסך כדי שיופיע כאילו נופל מלמעלה
+            speed: config.minSpeed + (score / 1000), // הירות הוירוס היא המהירות של הרמהם הנתונים נלקחים מהאובייקט שהוגדר קודם 
+            color: config.color,// הצבע של הוירוס הוא הצבע שהוגדר ברמה הנוכחית
+            id: Date.now() // מזהה ייחודי לכל וירוס שנוצר, מבוסס על הזמן הנוכחי במילישניות כדי להבטיח ייחודיות
         });
-        spawnTimer = setTimeout(spawnVirus, config.spawnRate);
+        spawnTimer = setTimeout(spawnVirus, config.spawnRate); // קביעת טיימר ליצירת וירוס חדש לאחר זמן מסוים בהתאם להגדרות הרמה, הטיימר נשמר במשתנה כדי שנוכל לבטל אותו כשנגמר המשחק
     };
 
     // תזמון פונקציה: טיימר שיורד
-    countdownTimer = setInterval(() => {
-        if (!gameActive) return;
-        timeLeft--;
-        timerEl.textContent = timeLeft;
-        if (timeLeft <= 0) endGame();
-    }, 1000);
+    countdownTimer = setInterval(() => { // טיימר שמעדכן את הזמן שנותר כל שנייה, אם הזמן מגיע ל-0 המשחק נגמר
+        if (!gameActive) return; // אם המשחק לא פעיל, מפסיקים לעדכן את הזמן
+        timeLeft--; // הורדת שנייה מהזמן שנותר
+        timerEl.textContent = timeLeft; // עדכון הטקסט של אלמנט הטיימר על המסך כדי להראות לשחקן כמה זמן נשאר
+        if (timeLeft <= 0) endGame(); // אם הזמן הגיע ל-0 או פחות, קוראים לפונקציה endGame כדי לסיים את המשחק
+    }, 1000);// עדכון כל שנייה (1000 מילישניות)
 
-    spawnVirus();
-    animate();
+    spawnVirus(); // התחלת יצירת הוירוסים על ידי קריאה לפונקציה spawnVirus לראשונה, היא תמשיך לקרוא לעצמה כל פעם שהיא יוצרת וירוס חדש בזכות הטיימר שבתוכה
+    animate(); // התחלת לולאת האנימציה המרכזית, היא תמשיך לרוץ כל עוד המשחק פעיל ותטפל בציור הוירוסים, החלקיקים והעדכון של המסך בכל פריים
 };
 
 /**
  * פונקציה לבדיקת המילה שהוקלדה
  */
-const checkWord = () => {
+const checkWord = () => { // בדיקת המילה שהשחקן הקליד מול הוירוסים הפעילים והפעלת בונוסים במידת הצורך
     // 1. בדיקת בונוס פצצה (פונקציית מערך בסיסית - includes)
-    if (currentInput.includes("פצצה")) {
-        activeViruses.forEach(v => createExplosion(v.x, v.y, "#ffffff"));
-        activeViruses = [];
-        updateScore(50);
-        currentInput = "";
+    if (currentInput.includes("פצצה")) { // אם הטקסט שהוקלד כולל את המילה "פצצה", מפוצצים את כל הוירוסים הפעילים
+        activeViruses.forEach(v => createExplosion(v.x, v.y, "#ffffff")); // יצירת פיצוץ לכל וירוס פעיל על ידי קריאה לפונקציה createExplosion עם מיקום הוירוס וצבע לבן
+        activeViruses = []; // איפוס מערך הוירוסים הפעילים כי כולם פוצצו
+        updateScore(50); // בונוס גדול של נקודות עבור פיצוץ כל הוירוסים
+        currentInput = ""; // איפוס הטקסט שהוקלד כי הפעולה בוצעה
         currentTextEl.textContent = currentInput; // איפוס הטקסט במסך
         return;
     }
 
     // 2. בדיקת בונוס תיקון חיים
-    if (currentInput.includes("תיקון")) {
-        // הוספת 20 נקודות חיים, אך לא יותר מ-100
-        health = Math.min(health + 20, 100); 
+    if (currentInput.includes("תיקון")) { // אם הטקסט שהוקלד כולל את המילה "תיקון", מוסיפים נקודות חיים לשחקן
+        health = Math.min(health + 20, 100); // הוספת 20 נקודות חיים, אך לא יותר מ-100
         healthEl.value = health; // עדכון בר החיים במסך
         updateScore(5); // בונוס קטן של נקודות
-        currentInput = "";
+        currentInput = ""; // איפוס הטקסט שהוקלד כי הפעולה בוצעה
         currentTextEl.textContent = currentInput; // איפוס הטקסט במסך
         return;
     }
 
     // 3. בדיקת וירוסים רגילים (פונקציית מערך מתקדמת - findIndex)
+    // חיפוש במערך הוירוסים הפעילים אם יש וירוס שהטקסט שלו תואם בדיוק את הטקסט שהשחקן הקליד, הפונקציה מחזירה את האינדקס של הוירוס במערך או -1 אם לא נמצא
     const index = activeViruses.findIndex(v => v.text === currentInput);
     if (index !== -1) {
         // אם נמצאה התאמה - פיצוץ הוירוס!
-        createExplosion(activeViruses[index].x, activeViruses[index].y, activeViruses[index].color);
-        activeViruses.splice(index, 1);
-        updateScore(10);
-        currentInput = "";
+        createExplosion(activeViruses[index].x, activeViruses[index].y, activeViruses[index].color); // יצירת פיצוץ במיקום הוירוס ובצבע שלו
+        activeViruses.splice(index, 1); // הסרת הוירוס מהמערך כי הוא פוצץ
+        updateScore(10); // עדכון הניקוד עם נקודות עבור פיצוץ וירוס רגיל
+        currentInput = ""; // איפוס הטקסט שהוקלד כי הפעולה בוצעה
         currentTextEl.textContent = currentInput; // איפוס הטקסט במסך
     }
 };
 /**
  * יצירת פיצוץ
- * @param {number} x 
- * @param {number} y 
- * @param {string} color 
+ * @param {number} x // מיקום ה-X של הפיצוץ
+ * @param {number} y // מיקום ה-Y של הפיצוץ
+ * @param {string} color // צבע הפיצוץ בפורמט HEX או RGB
  */
-const createExplosion = (x, y, color) => {
-    for (let i = 0; i < 30; i++) particles.push(new Particle(x, y, color));
+const createExplosion = (x, y, color) => { // יצירת חלקיקים רבים במיקום הנתון ובצבע הנתון כדי ליצור אפקט פיצוץ מרשים
+    // שימוש במחלקה שמיובאת מ-Utils.js ליצירת חלקיקים חדשים, כל חלקיק הוא מופע של המחלקה Particle שמקבל את המיקום והצבע לפיצוץ
+    for (let i = 0; i < 30; i++) particles.push(new Particle(x, y, color)); // לולאה שיוצרת 30 חלקיקים חדשים ומוסיפה אותם למערך החלקיקים, כל חלקיק הוא מופע של המחלקה Particle שמקבלת את המיקום והצבע לפיצוץ
 };
 
 /**
  * עדכון ניקוד בעזרת פרמטר ברירת מחדל (Default parameter)
  * @param {number} points 
  */
-const updateScore = (points = 10) => {
-    score += points;
-    scoreEl.textContent = score;
+const updateScore = (points = 10) => { // עדכון ניקוד בעזרת פרמטר ברירת מחדל (Default parameter)
+    score += points; // הוספת הנקודות שניתנו לפונקציה לניקוד הכולל
+    scoreEl.textContent = score; // עדכון הטקסט של אלמנט הניקוד על המסך כדי להראות לשחקן את הניקוד החדש
 };
 
 /**
  * לולאת האנימציה המרכזית
  */
 const animate = () => {
-    if (!gameActive) return;
-    ctx.fillStyle = "rgba(0,0,0,0.2)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (!gameActive) return; // אם המשחק לא פעיל, מפסיקים את לולאת האנימציה כדי לא לבזבז משאבים על ציור מסך שלא צריך
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; // הגדרת צבע רקע עם שקיפות כדי ליצור אפקט של זנב לווירוסים כשהם נעים, זה יגרום לכך שהוירוסים ישאירו עקבות מאחוריהם במקום להיעלם מיד
+    ctx.fillRect(0, 0, canvas.width, canvas.height); // ציור מלבן שממלא את כל הקנבס עם הצבע שהוגדר, זה למעשה מנקה את המסך עם אפקט של שקיפות כדי ליצור את האפקט של זנב לווירוסים
 
     // טיפול בחלקיקים - שימוש בפונקציית מערך מתקדמת (filter)
-    particles.forEach(p => { p.update(); p.draw(ctx); });
-    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => { p.update(); p.draw(ctx); }); // לולאה שעוברת על כל החלקיקים במערך, מעדכנת את המיקום והמצב שלהם על ידי קריאה לפונקציה update של כל חלקיק ואז מציירת אותם על המסך עם הפונקציה draw שמקבלת את ההקשר הגרפי
+    particles = particles.filter(p => p.life > 0); // סינון החלקיקים כדי להשאיר רק את אלו שעדיין חיים (life > 0), זה יגרום לכך שחלקיקים שנוצרו ייעלמו מהמסך אחרי זמן מסוים כי החיים שלהם יגיעו ל-0 או פחות
 
-    ctx.globalAlpha = 1;
-    
-    // שימוש ב-Spread Operator לאובייקטים/מערכים
-    const virusesToDraw = [...activeViruses];
-    
-    virusesToDraw.forEach((v, index) => {
-        v.y += v.speed;
-        ctx.fillStyle = v.color;
-        ctx.font = "bold 28px 'Segoe UI'";
-        ctx.fillText(v.text, v.x, v.y);
+    ctx.globalAlpha = 1; // איפוס שקיפות כדי לצייר את הוירוסים והטקסטים בצורה ברורה ללא שקיפות
 
-        if (v.y > canvas.height - 50) {
-            health -= 15;
-            healthEl.value = health;
-            activeViruses.splice(index, 1);
-            if (health <= 0) endGame();
+    const virusesToDraw = [...activeViruses];  // יצירת עותק של מערך הוירוסים הפעילים כדי למנוע בעיות בעת עדכון המערך בתוך הלולאה, זה מאפשר לנו לעדכן את המיקום של הוירוסים ולצייר אותם בלי לדאוג לשינויים במערך המקורי שיכול לקרות אם וירוס מתפוצץ או מגיע לתחתית
+
+    virusesToDraw.forEach((v, index) => { // לולאה שעוברת על כל הוירוסים שצריכים להיות מצוירים, מעדכנת את המיקום שלהם על ידי הוספת המהירות לציר ה-Y ואז מציירת אותם על המסך עם הצבע והטקסט שלהם
+        v.y += v.speed; // עדכון מיקום הוירוס על ציר ה-Y על ידי הוספת המהירות שלו, זה יגרום לכך שהוירוסים ינועו כלפי מטה עם מהירות שיכולה לגדול ככל שהניקוד עולה
+        ctx.fillStyle = v.color; // הגדרת צבע הציור לצבע של הוירוס, זה יגרום לכך שכל וירוס יהיה בצבע שונה בהתאם להגדרות הרמה שלו
+        ctx.font = "bold 28px 'Segoe UI'"; //הגדרת סגנון הגופן לציור הטקסט של הוירוס, זה יגרום לכך שהטקסט יהיה ברור וקריא על המסך
+        ctx.fillText(v.text, v.x, v.y);// ציור הטקסט של הוירוס על המסך במיקום שלו, זה יגרום לכך שהוירוסים יוצגו עם הטקסט שלהם כשהם נעים כלפי מטה
+
+        if (v.y > canvas.height - 50) { // אם הוירוס הגיע לתחתית המסך (עם מרווח של 50 פיקסלים כדי לאפשר קצת מקום לפני שהוא נחשב כ"פוגע"), זה אומר שהשחקן לא הספיק לפוצץ אותו והוירוס פוגע בשחקן
+            health -= 15; // הורדת 15 נקודות חיים מהשחקן כי הוירוס פגע בו
+            healthEl.value = health; // עדכון בר החיים במסך כדי להראות לשחקן את הנזק שנגרם לו
+            activeViruses.splice(index, 1); // הסרת הוירוס מהמערך של הוירוסים הפעילים כי הוא כבר פגע בשחקן ולא צריך להיות מצויר או מעודכן יותר
+            if (health <= 0) endGame(); // אם בריאות השחקן הגיעה ל-0 או פחות, קוראים לפונקציה endGame כדי לסיים את המשחק כי השחקן הפסיד
         }
     });
-
-    requestAnimationFrame(animate);
+    // קריאה רקורסיבית לפונקציה animate כדי ליצור לולאת אנימציה מתמשכת, זה יגרום לכך שהפונקציה תתבצע שוב ושוב כל פעם שהדפדפן מוכן לצייר פריים חדש, מה שמאפשר לנו לעדכן את המיקום של הוירוסים והחלקיקים ולצייר אותם בצורה חלקה על המסך
+    requestAnimationFrame(animate); 
 };
 
 /**
  * סיום המשחק ושמירת נתונים
  */
 const endGame = () => {
-    gameActive = false;
-    clearTimeout(spawnTimer);
-    clearInterval(countdownTimer);
-    
-    const gameOverScreen = document.querySelector('#game-over');
-    gameOverScreen.style.display = 'block';
-    
-    // גישה לאחים (BOM/DOM Context)
-    const finalScoreEl = gameOverScreen.querySelector('h2').firstElementChild;
-    finalScoreEl.textContent = score;
+    gameActive = false; 
+    clearTimeout(spawnTimer); // עצירת טיימר יצירת הוירוסים כדי לא ליצור וירוסים חדשים אחרי שהמשחק נגמר
+    clearInterval(countdownTimer); // עצירת טיימר הטיימר היורד כדי לא לעדכן את הזמן אחרי שהמשחק נגמר
 
-    saveHighScore(playerName, score);
+    const gameOverScreen = document.querySelector('#game-over'); // גישה לאלמנט של מסך סיום המשחק כדי להציג אותו עם הנתונים הסופיים
+    gameOverScreen.style.display = 'block'; // הצגת מסך סיום המשחק על ידי שינוי סגנון התצוגה שלו ל-block, זה יגרום לכך שהמסך יופיע על המסך ויחליף את מסך המשחק
+
+    // גישה לאחים (BOM/DOM Context)
+    const finalScoreEl = gameOverScreen.querySelector('h2').firstElementChild; // גישה לאלמנט של הציון הסופי בתוך מסך סיום המשחק כדי לעדכן אותו עם הניקוד שהשחקן השיג
+    finalScoreEl.textContent = score; // עדכון הטקסט של אלמנט הציון הסופי כדי להראות לשחקן את הניקוד הסופי שהשיג במשחק
+
+    saveHighScore(playerName, score); // קריאה לפונקציה ששומרת את הניקוד הגבוה בלוקלסטורג' עם שם השחקן והניקוד שהשיג, זה יאפשר לנו לשמור את הנתונים של השחקנים ולגשת אליהם בדף הניקוד כדי להציג את רשימת השיאים של המשחק
 };
 
 // הוספת אירועי מקלדת
-// הוספת אירועי מקלדת
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', (e) => { // אירוע שמאזין להקשות על המקלדת, כל פעם שהשחקן לוחץ על מקש, הפונקציה הזו תתבצע ותטפל בטקסט שהשחקן מקליד כדי לבדוק אם הוא תואם למילים של הוירוסים או לבונוסים
     if (!gameActive) return;
-    
-    // פונקציית מחרוזת (slice) למחיקת אות
-    if (e.key === "Backspace") {
+
+// טיפול במקש Backspace כדי לאפשר לשחקן למחוק את הטקסט שהקליד במקרה של טעות הקלדה, זה יגרום לכך שהשחקן יוכל לתקן את הטקסט שהוא מקליד לפני שהוא בודק אם הוא תואם למילים של הוירוסים או לבונוסים
+    if (e.key === "Backspace") { 
         currentInput = currentInput.slice(0, -1);
-    } 
+    }
     // אם רוצים עדיין לאפשר Enter כדי לנקות את השורה במקרה של טעות הקלדה
     else if (e.key === "Enter" || e.key === " ") {
-        currentInput = ""; 
-    } 
+        currentInput = "";
+    }
     // הוספת האות שהוקלדה
     else if (e.key.length === 1) {
         currentInput += e.key;
     }
-    
-    currentTextEl.textContent = currentInput;
-    
+
+    // עדכון הטקסט הנוכחי על המסך כדי שהשחקן יוכל לראות מה הוא מקליד, זה יגרום לכך שהטקסט שהשחקן מקליד יוצג על המסך בזמן אמת ויעזור לו לעקוב אחרי מה שהוא מקליד ולתקן טעויות אם צריך
+    currentTextEl.textContent = currentInput; 
+
     // קריאה לבדיקת המילה בכל שינוי בהקלדה! (פיצוץ אוטומטי)
     checkWord();
 });
 
 // אירוע נוסף (scroll) כנדרש 
+// מאזין לאירוע גלילה של העמוד, אם המשחק פעיל, הוא ימנע מהמשתמש לגלול את העמוד כדי לשמור על הפוקוס במשחק ולמנוע בעיות של גלילה שיכולה להפריע לחוויית המשחק
 window.addEventListener('scroll', () => {
-    if (gameActive) window.scrollTo(0, 0);
+    if (gameActive) window.scrollTo(0, 0); // אם המשחק פעיל, הוא יגרום לעמוד לחזור למיקום (0, 0) בכל פעם שהמשתמש מנסה לגלול, זה יבטיח שהמשחק יישאר במרכז המסך וימנע מהמשתמש לגלול בטעות ולפגוע בחוויית המשחק
 });
 
 // כפתורי סיום וניווט - שינוי תכונות דינאמי
+// מאזין לאירוע לחיצה על כפתור ההתחלה מחדש, כאשר השחקן לוחץ על הכפתור הזה, הדף יטען מחדש (reload) כדי להתחיל משחק חדש מאפס עם כל ההגדרות והמשתנים שהוגדרו בתחילת הקוד, זה יאפשר לשחקן לשחק שוב בלי צורך ללחוץ על כפתור חזרה או להיכנס לדף אחר
 document.querySelector('#restart-btn').addEventListener('click', () => window.location.reload());
+// מאזין לאירוע לחיצה על כפתור הציונים, כאשר השחקן לוחץ על הכפתור הזה, הדפדפן ינווט לדף 'scores.html' שבו ניתן לראות את רשימת השיאים של המשחק,
 document.querySelector('#scores-btn').addEventListener('click', () => window.location.href = 'scores.html');
+// מאזין לאירוע לחיצה על כפתור היציאה, כאשר השחקן לוחץ על הכפתור הזה, הדפדפן יחזור לדף הקודם בהיסטוריה שלו (history.back())
 document.querySelector('#quit-btn').addEventListener('click', () => window.history.back());
 
 initGame();
+// התחלת המשחק על ידי קריאה לפונקציה initGame
+//  שמפעילה את כל הלוגיקה והטיימרים של המשחק, זה יגרום לכך שהמשחק יתחיל מיד עם טעינת הדף
