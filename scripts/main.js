@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => { //מוסיף אירוע  �
 
             // מעבר לדף המשחק - הנתיב המעודכן לתוך תיקיית pages
             // העברת הרמה שנבחרה כפרמטר ב-URL כדי שנוכל להשתמש בה בדף המשחק
-            window.location.href = `pages/game.html?level=${selectedLevel}`; 
+            window.location.href = `pages/play.html?level=${selectedLevel}`; 
         });
     }
 });

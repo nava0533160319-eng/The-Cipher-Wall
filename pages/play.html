@@ -6,7 +6,7 @@
     <title>חומת הצופן - המשחק</title>
     <link rel="icon" type="image/png" href="../favicon.png">
     <link rel="stylesheet" href="../styles/style.css">
-    <script type="module" src="../scripts/game.js" defer></script>
+    <script type="module" src="../scripts/play.js" defer></script>
 </head>
 
 <body>
@@ -25,7 +25,7 @@
         <div style="color: #00ff41; font-size: 14px; opacity: 0.7;">הקלידו כעת...</div>
     </div>
 
-    <div id="game-over" class="screen" style="display:none;">
+    <div id="play-over" class="screen" style="display:none;">
         <h1 style="color: #ff4444;">המערכת הושבתה!</h1>
         <p>סיום המשחק.</p>
         <h2>ניקוד סופי: <span id="final-score">0</span></h2>
@@ -33,7 +33,7 @@
         <button id="scores-btn">לטבלת השיאים</button>
     </div>
 
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="playCanvas"></canvas>
 </body>
 
 </html>
